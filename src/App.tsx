@@ -135,7 +135,14 @@ function CheckoutPage({ cart, clearCart, setOrders }: { cart: CartItem[]; clearC
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_AT ? 0 : SHIPPING_FEE;
   const total = subtotal + shipping;
-  useEffect(() => { if (cart.length === 0) navigate("/cart", { replace: true }); }, [cart.length, navigate]);
+  useEffect(() => {
+    if (cart.length === 0) {
+      navigate("/cart", { replace: true });
+    }
+    // Check the cart only when checkout first opens.
+    // Do not redirect after a successful order clears the cart.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const updateField = (field: keyof Customer, value: string) => setCustomer(current => ({ ...current, [field]: value }));
   const validate = () => {
     const next: Partial<Record<keyof Customer, string>> = {};
