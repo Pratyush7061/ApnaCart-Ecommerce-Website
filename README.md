@@ -25,7 +25,7 @@ flowchart LR
     U[User / Browser] --> FE[React + Vite Frontend]
     FE -->|localStorage| LS[(Cart & Order History)]
     FE -->|REST API| BE[Backend API Server]
-    BE --> DB[(Database)]
+    BE --> DB[(MongoDB Atlas)]
 ```
 
 ---
@@ -38,12 +38,12 @@ sequenceDiagram
     participant FE as React Frontend
     participant LS as localStorage
     participant BE as Backend API
-    participant DB as Database
+    participant DB as MongoDB Atlas
 
     User->>FE: Open Shop page (/)
     FE->>BE: GET /products
     BE->>DB: Fetch products
-    DB-->>BE: Product rows
+    DB-->>BE: Product documents
     BE-->>FE: JSON list of products
     FE-->>User: Render product grid & categories
 
@@ -117,13 +117,15 @@ src/
 
 ## Database Schema
 
-*(Update table/column names below to match your exact backend schema.)*
+This project uses **MongoDB Atlas** for persistent cloud database storage.
 
-| Table Name | Purpose (One-liner) | Key Columns |
+*(Update collection/field names below to match your exact backend schema.)*
+
+| Collection Name | Purpose (One-liner) | Key Fields |
 | --- | --- | --- |
 | `products` | Stores all catalog items shown on the storefront. | `id`, `name`, `category`, `price`, `description`, `image`, `tag` |
 | `orders` | Stores placed order headers, customer info, and totals. | `id`, `customer_name`, `email`, `phone`, `address`, `subtotal`, `shipping`, `total`, `created_at` |
-| `order_items` | Links each order to the specific products and quantities bought. | `id`, `order_id` (FK), `product_id` (FK), `quantity`, `unit_price` |
+| `order_items` | Links each order to the specific products and quantities bought. | `id`, `order_id`, `product_id`, `quantity`, `unit_price` |
 
 ---
 
@@ -162,7 +164,7 @@ npm run build
 cd backend
 npm install
 
-# Configure environment variables (e.g., PORT, DATABASE_URL) in .env
+# Configure environment variables (e.g., PORT, MONGODB_URI) in .env
 # Start the backend server
 npm run dev
 ```
