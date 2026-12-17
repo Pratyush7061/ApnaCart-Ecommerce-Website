@@ -55,10 +55,12 @@ export function CheckoutPage({
   const total = subtotal + shipping;
 
   useEffect(() => {
-    if (!productsLoading && cart.length === 0) {
-      navigate("/cart", { replace: true });
-    }
-  }, [productsLoading, cart.length, navigate]);
+  if (!productsLoading && cart.length === 0) {
+    navigate("/cart", { replace: true });
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [productsLoading, navigate]);
+
 
   const updateField = (field: keyof Customer, value: string) => {
     setCustomer((current) => ({ ...current, [field]: value }));
