@@ -1,87 +1,175 @@
-# ApnaCart — E-Commerce Cart & Checkout
+# ApnaCart — E-Commerce Store
 
-A responsive storefront assessment project built with React, TypeScript, and Vite. It includes a product catalogue, product details, shopping cart, quantity controls, dynamic totals, checkout validation, and an order confirmation page.
+A modular full-stack e-commerce application built with **React (Vite + TypeScript)** and a backend API for product catalog and order management.
 
-**Payment processing is intentionally not included**, as requested in the assessment.
+**Live Demo:** https://apnacart-seven.vercel.app  
+**Repository:** https://github.com/Pratyush7061/ApnaCart-Ecommerce-Website
 
-## Features
+---
 
-- Product listing with category filters and product details
-- Add products to cart, update quantities, and remove items
-- Dynamic subtotal and shipping calculation
-- ₹99 shipping; free shipping for orders of ₹4,999 or more
-- Checkout form with client-side validation
-- Order confirmation with order reference and delivery details
-- Cart and orders persist in browser `localStorage`
-- Responsive desktop and mobile layouts
+## Table of Contents
+1. [Architecture Overview](#architecture-overview)
+2. [Order Placement Flow (Sequence Diagram)](#order-placement-flow-sequence-diagram)
+3. [Frontend Overview](#frontend-overview)
+4. [Backend API Endpoints](#backend-api-endpoints)
+5. [Database Schema](#database-schema)
+6. [Local Setup & Running the Project](#local-setup--running-the-project)
+7. [Deployment (Vercel)](#deployment-vercel)
 
-## Requirements
+---
 
-- Node.js 20 or newer
-- npm
+## Architecture Overview
 
-## Run locally
+```mermaid
+flowchart LR
+    U[User / Browser] --> FE[React + Vite Frontend]
+    FE -->|localStorage| LS[(Cart & Order History)]
+    FE -->|REST API| BE[Backend API Server]
+    BE --> DB[(Database)]
+```
 
+---
+
+## Order Placement Flow (Sequence Diagram)
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant FE as React Frontend
+    participant LS as localStorage
+    participant BE as Backend API
+    participant DB as Database
+
+    User->>FE: Open Shop page (/)
+    FE->>BE: GET /products
+    BE->>DB: Fetch products
+    DB-->>BE: Product rows
+    BE-->>FE: JSON list of products
+    FE-->>User: Render product grid & categories
+
+    User->>FE: Add items to cart
+    FE->>LS: Save updated cart
+
+    User->>FE: Open /checkout & submit form
+    FE->>FE: Validate customer details
+    FE->>BE: POST /orders *(if connected)*
+    BE->>DB: Insert order & order items
+    DB-->>BE: Order saved (orderId)
+    BE-->>FE: Confirmation response
+    FE->>LS: Save order summary & clear cart
+    FE-->>User: Redirect to /order/:id confirmation page
+```
+
+---
+
+## Frontend Overview
+
+The frontend is built with **React**, **Vite**, **TypeScript**, and **React Router**, refactored into a clean modular structure inside `src/`:
+
+### Key Features
+* **Product browsing & category filtering:** Fetches products from the backend via `getProducts()` and filters dynamically by category.
+* **Product details page:** Shows full product description, pricing in INR (`₹`), quantity selector, and add-to-cart action.
+* **Persistent shopping cart:** Cart items and order history are stored in `localStorage` so they survive page refreshes.
+* **Cart sidebar preview:** Floating/side cart rail showing subtotal, free-shipping progress (free delivery at ₹4,999+), and quick quantity controls.
+* **Checkout & validation:** Client-side validation for name, email, phone, address, city, state, and postal code (no real payment collected—demo flow).
+* **Order confirmation:** Displays order reference ID, purchased items, totals, and delivery address.
+
+### Folder Structure
+```text
+src/
+├── api.ts                 # API helper (calls backend via VITE_API_URL)
+├── types.ts               # Shared TypeScript interfaces (Product, CartItem, Order, Customer)
+├── styles.css             # Global styles and layout
+├── main.tsx               # App entry point (BrowserRouter setup)
+├── App.tsx                # Global state (cart, orders, products), routing, and layout
+├── utils/
+│   └── format.ts          # INR currency formatter, shipping constants, localStorage helpers
+├── components/
+│   ├── Header.tsx         # Navigation bar and live cart count badge
+│   ├── Footer.tsx         # Store footer
+│   ├── CartSidebar.tsx    # Live cart rail preview with free-shipping progress
+│   ├── ProductCard.tsx    # Reusable product tile with quick-add button
+│   ├── QuantityControl.tsx# Increment/decrement quantity selector
+│   └── Field.tsx          # Reusable form input with validation error display
+└── pages/
+    ├── Shop.tsx           # Hero section, category filter chips, product grid, story band
+    ├── ProductPage.tsx    # Individual product view (/product/:id)
+    ├── CartPage.tsx       # Full shopping cart table & order summary (/cart)
+    ├── CheckoutPage.tsx   # Customer details form & order submission (/checkout)
+    ├── OrderPage.tsx      # Order confirmation receipt (/order/:id)
+    └── NotFound.tsx       # 404 fallback page
+```
+
+---
+
+## Backend API Endpoints
+
+*(Update route paths/methods below if your backend uses different URLs.)*
+
+| Method | Endpoint | One-line Description | Returns |
+| --- | --- | --- | --- |
+| `GET` | `/api/products` | Fetches the complete product catalog for the store. | `{ products: Product[] }` |
+| `GET` | `/api/products/:id` | Fetches details for a single product by its ID. | `{ product: Product }` |
+| `POST` | `/api/orders` | Validates and records a new customer order. | `{ orderId, status, order }` |
+| `GET` | `/api/orders/:id` | Retrieves a placed order's details by order ID. | `{ order: Order }` |
+
+---
+
+## Database Schema
+
+*(Update table/column names below to match your exact backend schema.)*
+
+| Table Name | Purpose (One-liner) | Key Columns |
+| --- | --- | --- |
+| `products` | Stores all catalog items shown on the storefront. | `id`, `name`, `category`, `price`, `description`, `image`, `tag` |
+| `orders` | Stores placed order headers, customer info, and totals. | `id`, `customer_name`, `email`, `phone`, `address`, `subtotal`, `shipping`, `total`, `created_at` |
+| `order_items` | Links each order to the specific products and quantities bought. | `id`, `order_id` (FK), `product_id` (FK), `quantity`, `unit_price` |
+
+---
+
+## Local Setup & Running the Project
+
+### 1. Clone the repository
+```bash
+git clone [https://github.com/Pratyush7061/ApnaCart-Ecommerce-Website.git](https://github.com/Pratyush7061/ApnaCart-Ecommerce-Website.git)
+cd ApnaCart-Ecommerce-Website
+```
+
+### 2. Frontend Setup
 ```bash
 npm install
+```
+
+Create a `.env` file in the root folder and set your backend API URL:
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+Start the frontend dev server:
+```bash
 npm run dev
 ```
 
-Open the local URL shown by Vite (normally `http://localhost:5173`).
-
-## Production build
-
+Build for production:
 ```bash
 npm run build
-npm run preview
 ```
 
-The production build is generated in `dist/`.
+### 3. Backend & Database Setup
+*(Update these commands based on your backend stack/folder)*
+```bash
+# Navigate to backend folder (if in a subfolder or separate repo)
+cd backend
+npm install
 
-## Sample test flow
+# Configure environment variables (e.g., PORT, DATABASE_URL) in .env
+# Start the backend server
+npm run dev
+```
 
-1. Open the shop and select the **Clothes** category.
-2. Open **Classic Cotton T-Shirt**, set quantity to 2, and choose **Add to cart**.
-3. Return to the shop and add **Nova X5 Smartphone** from its product card.
-4. Open **Cart**. Expected totals:
-   - Classic Cotton T-Shirt: 2 × ₹799 = ₹1,598
-   - Nova X5 Smartphone: 1 × ₹14,999 = ₹14,999
-   - Subtotal: ₹16,597
-   - Shipping: Free
-   - Total: ₹16,597
-5. Remove Classic Cotton T-Shirt. Nova X5 Smartphone remains at ₹14,999; shipping is free; total becomes ₹14,999.
-6. Change Nova X5 Smartphone quantity to 3. Subtotal becomes ₹44,997; shipping is free; total becomes ₹44,997.
-7. Choose **Checkout** and submit the empty form to verify validation messages.
-8. Enter sample details:
-   - Name: Avery Chen
-   - Email: avery@example.com
-   - Phone: 4155550136
-   - Address: 18 Birch Street
-   - City: Oakland
-   - State: CA
-   - Postal code: 94611
-   - Notes: Leave it on the porch.
-9. Choose **Place order**. The confirmation page displays the order reference, items, total, and delivery address.
-10. Refresh the confirmation page. The order remains available in the same browser.
+---
 
-## Deployment
-
-### Vercel
-
-1. Push this project to a GitHub repository.
-2. In Vercel, import the repository.
-3. Framework preset: **Vite**.
-4. Build command: `npm run build`.
-5. Output directory: `dist`.
-6. Deploy. `vercel.json` provides the client-side route rewrite.
-
-### Netlify
-
-1. Connect the GitHub repository.
-2. Build command: `npm run build`.
-3. Publish directory: `dist`.
-4. `public/_redirects` is included for client-side routes.
-
-## Important implementation note
-
-This assessment version is a frontend-only demo. Cart and order data are stored in the visitor's browser using `localStorage`; they are not shared across devices and are not saved to a server/database. For a production multi-user store, add a backend API, database, server-side validation, authentication, and secure order storage. No payment gateway is integrated.
+## Deployment (Vercel)
+* Connected to the `main` branch on GitHub.
+* Every push to `main` triggers an automatic build (`npm run build`) and redeployment.
+* Make sure `VITE_API_URL` is added in **Vercel Project Settings → Environment Variables**.
